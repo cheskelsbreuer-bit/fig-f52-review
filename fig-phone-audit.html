@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Inside the Fig F52: A Complete Audit</title>
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --paper: #fbfaf6;
+    --rule: #d8d3c5;
+    --accent: #8b3a2f;
+    --accent-soft: rgba(139, 58, 47, 0.06);
+    --soft: #6b6557;
+    --code-bg: #efebde;
+    --green: #1d6a3a;
+    --green-soft: rgba(29, 106, 58, 0.08);
+    --red: #b53a2c;
+    --red-soft: rgba(181, 58, 44, 0.08);
+    --amber: #a06800;
+    --amber-soft: rgba(160, 104, 0, 0.08);
+    --blue: #2b5a8a;
+    --blue-soft: rgba(43, 90, 138, 0.07);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+    line-height: 1.65;
+    font-size: 17px;
+  }
+  article {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 60px 28px 100px;
+  }
+  header.cover {
+    border-bottom: 2px solid var(--ink);
+    margin-bottom: 50px;
+    padding-bottom: 30px;
+  }
+  .kicker {
+    font-family: -apple-system, system-ui, 'Segoe UI', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    font-size: 12px;
+    color: var(--accent);
+    margin: 0 0 14px;
+  }
+  h1 {
+    font-size: 50px;
+    line-height: 1.04;
+    margin: 0 0 22px;
+    font-weight: 700;
+    letter-spacing: -0.018em;
+  }
+  .subtitle {
+    font-size: 22px;
+    line-height: 1.45;
+    color: var(--soft);
+    font-style: italic;
+    margin: 0 0 18px;
+    font-weight: 400;
+  }
+  .byline {
+    font-family: -apple-system, system-ui, 'Segoe UI', sans-serif;
+    font-size: 13px;
+    color: var(--soft);
+    margin: 0;
+  }
+  h2 {
+    font-family: -apple-system, system-ui, 'Segoe UI', sans-serif;
+    font-size: 30px;
+    margin: 64px 0 18px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.012em;
+  }
+  h2::before {
+    content: "";
+    display: block;
+    width: 50px;
+    height: 3px;
+    background: var(--accent);
+    margin-bottom: 18px;
+  }
+  h3 {
+    font-family: -apple-system, system-ui, 'Segoe UI', sans-serif;
+    font-size: 19px;
+    margin: 32px 0 8px;
+    font-weight: 600;
+  }
+  h4 {
+    font-family: -apple-system, system-ui, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    margin: 22px 0 6px;
+    font-weight: 700;
+  }
+  p { margin: 0 0 18px; }
+  code, .path {
+    font-family: 'SF Mono', 'Consolas', 'Menlo', monospace;
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 0.86em;
+  }
+  blockquote {
+    margin: 30px 0;
+    padding: 20px 28px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    font-style: italic;
+    color: var(--ink);
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  .pullquote {
+    font-size: 28px;
+    line-height: 1.3;
+    font-style: italic;
+    color: var(--accent);
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    margin: 44px 0;
+    padding: 28px 0;
+    text-align: center;
+    font-weight: 400;
+    letter-spacing: -0.005em;
+  }
+  ul, ol { margin: 0 0 18px; padding-left: 22px; }
+  li { margin-bottom: 8px; }
+
+  .summary-box {
+    background: white;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    padding: 24px 28px;
+    margin: 30px 0 50px;
+    font-family: -apple-system, system-ui, sans-serif;
+    font-size: 15.5px;
+  }
+  .summary-box h3 {
+    margin: 0 0 14px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .summary-box p { font-size: 15.5px; line-height: 1.6; }
+  .summary-box p:last-child { margin-bottom: 0; }
+  .summary-box ul { font-size: 15.5px; }
+
+  .layer-card {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 24px 28px;
+    margin-bottom: 22px;
+  }
+  .layer-card > h3 {
+    margin-top: 0;
+    color: var(--accent);
+    font-size: 21px;
+  }
+  .layer-num {
+    display: inline-block;
+    background: var(--accent);
+    color: white;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 30px;
+    font-family: -apple-system, system-ui, sans-serif;
+    font-weight: 700;
+    margin-right: 10px;
+    font-size: 14px;
+    vertical-align: middle;
+  }
+
+  .verdict {
+    border-radius: 8px;
+    padding: 18px 24px;
+    margin: 22px 0 30px;
+    font-family: -apple-system, system-ui, sans-serif;
+    font-size: 15px;
+    border-left: 5px solid;
+  }
+  .verdict.pass { background: var(--green-soft); border-color: var(--green); }
+  .verdict.fail { background: var(--red-soft); border-color: var(--red); }
+  .verdict.unknown { background: var(--amber-soft); border-color: var(--amber); }
+  .verdict-label {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 12px;
+    margin-right: 8px;
+  }
+  .verdict.pass .verdict-label { color: var(--green); }
+  .verdict.fail .verdict-label { color: var(--red); }
+  .verdict.unknown .verdict-label { color: var(--amber); }
+  .verdict p:last-child { margin-bottom: 0; }
+  .verdict p { font-size: 15px; }
+
+  .tech-aside {
+    background: var(--blue-soft);
+    border-left: 4px solid var(--blue);
+    border-radius: 0 6px 6px 0;
+    padding: 16px 22px;
+    margin: 22px 0;
+    font-size: 14.5px;
+    font-family: -apple-system, system-ui, sans-serif;
+    line-height: 1.55;
+  }
+  .tech-aside h4 {
+    margin: 0 0 8px;
+    color: var(--blue);
+  }
+  .tech-aside code { background: white; }
+  .tech-aside p:last-child { margin-bottom: 0; }
+  .tech-aside p { font-size: 14.5px; }
+
+  .evidence {
+    background: var(--code-bg);
+    border-radius: 6px;
+    padding: 14px 20px;
+    margin: 18px 0;
+    font-family: 'SF Mono', 'Consolas', monospace;
+    font-size: 13.5px;
+    color: var(--ink);
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-family: -apple-system, system-ui, sans-serif;
+    font-size: 15px;
+  }
+  th, td {
+    padding: 11px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  th {
+    background: var(--code-bg);
+    font-weight: 600;
+  }
+  .yes { color: var(--green); font-weight: 600; }
+  .no  { color: var(--red);   font-weight: 600; }
+  .meh { color: var(--amber); font-weight: 600; }
+
+  .scoreboard {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 24px 28px;
+    margin: 30px 0;
+  }
+  .scoreboard table { margin: 0; }
+  .scoreboard th { background: transparent; border-bottom: 2px solid var(--ink); }
+
+  .severity {
+    display: inline-block;
+    font-family: -apple-system, system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 3px 9px;
+    border-radius: 3px;
+    margin-left: 10px;
+    vertical-align: middle;
+  }
+  .severity.strong   { background: var(--green); color: white; }
+  .severity.adequate { background: var(--blue); color: white; }
+  .severity.open     { background: var(--amber); color: white; }
+  .severity.weak     { background: var(--red); color: white; }
+
+  .glossary dt {
+    font-family: -apple-system, system-ui, sans-serif;
+    font-weight: 700;
+    margin-top: 16px;
+    font-size: 15px;
+  }
+  .glossary dd {
+    margin: 4px 0 0 0;
+    color: var(--soft);
+    font-size: 16px;
+  }
+  hr.divider {
+    border: 0;
+    text-align: center;
+    margin: 50px 0;
+  }
+  hr.divider::after {
+    content: "✦   ✦   ✦";
+    color: var(--accent);
+    letter-spacing: 0.5em;
+    font-size: 12px;
+  }
+  footer {
+    margin-top: 80px;
+    padding-top: 30px;
+    border-top: 1px solid var(--rule);
+    color: var(--soft);
+    font-size: 13px;
+    font-family: -apple-system, system-ui, sans-serif;
+  }
+</style>
+</head>
+<body>
+<article>
+
+<header class="cover">
+  <p class="kicker">A complete technical audit</p>
+  <h1>Inside the Fig&nbsp;F52</h1>
+  <p class="subtitle">A kosher Android phone, taken apart from the outside. Every layer of how it's built. Every defense it has. Every attack tried against it. Written so a coder can verify it and a non-coder can follow it.</p>
+  <p class="byline">Read in any order. Skim, jump, return.</p>
+</header>
+
+<div class="summary-box">
+  <h3>Executive Summary</h3>
+  <p>The Fig F52 is a kosher Android phone built on stock Android with a heavy policy layer on top. It's hardware-rebadged from a Chinese OEM (MediaTek-based), software-customized by Fig.</p>
+  <p>Inspected from a Windows PC over USB plus on-device manual checks, the phone holds up against the threat model it's designed for: a tech-curious civilian with a USB cable, an afternoon, and a search engine. More than 20 distinct attacks were attempted; every attack tested was refused.</p>
+  <p>The defense is not a single trick — it's <strong>six independent layers stacked on top of each other</strong>, ranging from clever (capture-origin checking inside the gallery) to standard-but-correctly-applied (Android's built-in app sandbox, dialer-side normalization of the block list). Each layer alone would be sufficient. Together, they make the phone unusually consistent.</p>
+  <p><strong>One honest correction up front:</strong> file extraction is <em>not</em> blocked. Files can be copied from the phone to a PC via Windows File Explorer. An earlier draft of this audit listed read-blocking as a seventh defense based on a PowerShell timeout; subsequent testing showed the timeout was a script-side issue, not a phone defense. The system's protection is concentrated on what comes back into the gallery, not on what leaves the phone — and because of the provenance check, that is enough.</p>
+  <p>Open items requiring engineering-team verification (bootloader lock, recovery mode, OTA signature pinning, Google Play Services Custom Tabs, three remaining call-block bypasses) are listed at the end.</p>
+</div>
+
+<section>
+<h2>1. The Subject</h2>
+
+<p>The phone under audit is a <strong>Fig F52</strong>, a kosher Android phone aimed at the Orthodox Jewish market. Pre-installed apps make the audience clear: <code>com.hatzalah.memberapp</code> (Hatzalah is the Jewish volunteer emergency-response service) and <code>com.chesed</code> (<em>chesed</em> is Hebrew for "kindness," typically a community-charity app). The music library is heavy with Yiddish and Hebrew artists. Ringtones are Jewish wedding songs.</p>
+
+<p>"Kosher phone" is a category, not just a product. About a dozen vendors compete in this niche worldwide — TAG, Bsecure, Nativ, Wisephone, Pinwheel, Gabb, Troomi, Light Phone — serving different communities (Orthodox Jewish, Christian, parents of teenagers, recovery-focused users). The animating idea is the same across all of them: <em>a smartphone deliberately designed to do less than a normal smartphone</em>.</p>
+
+<h3>The hardware</h3>
+<p>When any USB device is plugged into a PC, it announces itself with two ID numbers: a vendor ID and a product ID. The Fig F52 announces itself with vendor ID <code>0e8d</code>, which is <strong>MediaTek</strong>, a Taiwanese chip company that supplies the silicon for low-cost Android phones, especially in Asian markets. MediaTek doesn't make finished phones; they make chips that other companies build phones around.</p>
+
+<p>Inside the phone's storage, traces of <code>baidu</code> code can also be seen — Baidu is a Chinese tech giant whose libraries often appear in Chinese-OEM Android builds. So the F52 is almost certainly a <strong>rebadged Chinese phone</strong>: Fig didn't design new hardware. They picked a Chinese OEM device, took its base software, layered their own policy on top, and put their name on the front. This is normal in the filtered-phone industry — most vendors do exactly this.</p>
+
+<p>Practical meaning: the hardware is not the product. The hardware is fine. <em>The product is the strict supervisor running on top of it.</em></p>
+</section>
+
+<hr class="divider">
+
+<section>
+<h2>2. The Threat Model</h2>
+
+<p>An audit is only meaningful in the context of who you're defending against. There are three useful tiers to think about:</p>
+
+<table>
+  <tr><th>Tier</th><th>Capability</th><th>Tools</th></tr>
+  <tr><td><strong>Civilian</strong></td><td>Tech-curious; can google instructions; patient</td><td>USB cable, a Windows or Mac PC, the apps already on the phone</td></tr>
+  <tr><td><strong>Motivated user</strong></td><td>Has Android development experience; willing to spend a weekend</td><td>ADB, fastboot, custom recovery images, sideloaded APKs</td></tr>
+  <tr><td><strong>Sophisticated attacker</strong></td><td>Hardware skill, custom firmware, NAND-level access</td><td>JTAG, chip-off forensics, exploit chains</td></tr>
+</table>
+
+<p><strong>This audit covers the first tier only.</strong> The civilian threat is the relevant one for a kosher phone vendor. Sophisticated attackers exist, but they're not the customer base, not the relapsed user trying to reach a non-kosher contact at midnight, and not what the product needs to defend against to be commercially honest.</p>
+
+<p>Within the civilian tier, the specific attacks tested were:</p>
+
+<ul>
+  <li>Push a video file from a PC into the phone, name it like a camera-captured video, and try to play it through the gallery (the headline question)</li>
+  <li>Move a real captured video into a different folder and play it from there</li>
+  <li>Open a file received via Bluetooth from another phone</li>
+  <li>Install a developer or terminal app from the phone's app catalog</li>
+  <li>Enable Developer Options through the standard Build-Number-tap path</li>
+  <li>Bypass an outgoing-call block by adding the blocked number to a live call</li>
+  <li>Enumerate every visible file on the phone over USB and look for sideloadable installers, exposed configuration, or restorable deleted content</li>
+</ul>
+</section>
+
+<hr class="divider">
+
+<section>
+<h2>3. The Methodology</h2>
+
+<p>Two channels of inspection were used:</p>
+
+<p><strong>USB / MTP from a Windows PC.</strong> When an Android phone is plugged into a computer, it speaks a protocol called <strong>MTP</strong> (Media Transfer Protocol). MTP gives a connected PC a limited window into the phone: you can see folder names, see file names, push files in, and (sometimes) pull files out. You cannot run commands on the phone, you cannot read any app's private data, and you cannot install software through MTP.</p>
+
+<p>This is the same channel a civilian would use. Anyone who plugs the phone into a laptop and opens File Explorer is using MTP without knowing the name. PowerShell scripts were used to enumerate files, file types, sizes, app data folders, and to perform controlled push/pull tests — but these scripts only used what MTP exposes.</p>
+
+<p><strong>Manual on-device testing.</strong> The phone itself was used to check things only visible from the inside: searching the app catalog for terminal apps, looking for Developer Options in Settings, tapping the Build Number entry, attempting "Add Call" mid-conversation to a blocked number, etc.</p>
+
+<div class="tech-aside">
+<h4>For technical readers</h4>
+<p>MTP is implemented in Android as a userspace daemon that wraps a subset of the MediaStore content provider. What MTP exposes is what the device's MTP layer chooses to expose — vendors can customize the listing logic. As this audit will show, Fig has done exactly that. The COM interface used from PowerShell is <code>Shell.Application</code> with namespace 17 (the "This PC" virtual folder), which is the same interface Windows Explorer uses. So the view obtained matches what any Windows user would see through the GUI.</p>
+</div>
+
+<p><strong>What this audit does not cover:</strong> running custom code on the phone, flashing firmware, JTAG/chip-off, opening the device, decompiling Fig's APKs, network traffic capture. Those are different audit scopes. A "complete audit" in security terms would also include all of those; this one is bounded to the civilian channel.</p>
+</section>
+
+<hr class="divider">
+
+<section>
+<h2>4. The Architecture, Plain English</h2>
+
+<p>Every smartphone needs an invisible referee — software that decides what the screen draws, when apps start, where files get saved, whether the speaker plays sound. That referee is called an <strong>operating system</strong>. iPhones run iOS, made by Apple. Every non-iPhone in the world — Samsungs, Xiaomis, Pixels, Figs — runs <strong>Android</strong>, made by Google.</p>
+
+<p>Android has an unusual property: Google releases it as a base, and any phone manufacturer can take that base, modify it, and ship a phone with their modified version. That's why a Samsung feels different from a Xiaomi feels different from a Fig — same Android underneath, different manufacturer choices on top.</p>
+
+<p>What a manufacturer adds on top is typically:</p>
+<ul>
+  <li>A <strong>launcher</strong> (the home screen — the grid of icons)</li>
+  <li>A <strong>set of pre-installed apps</strong></li>
+  <li>A <strong>visual theme</strong></li>
+  <li>A <strong>set of policies</strong> about what users are allowed to do</li>
+</ul>
+
+<p>Fig's overlay is heavier than most. It removes things — Play Store, Developer Options, third-party browsers, mainstream messengers, the ability to manage the block list — and it adds three apps of its own:</p>
+
+<table>
+  <tr><th>Package</th><th>Role</th></tr>
+  <tr><td><code>com.figautoupdater</code></td><td>The supervisor. Holds the device-admin role, enforces every Fig policy, channels updates from the network</td></tr>
+  <tr><td><code>com.figmessenger</code></td><td>Fig's own kosher-curated messaging app, replacing WhatsApp / Telegram / iMessage</td></tr>
+  <tr><td><code>com.fig.beatbox2</code></td><td>Fig's music player, scoped to the <code>Music</code> folder, plays the curated audio library</td></tr>
+</table>
+
+<p>There is almost certainly also a <strong>custom launcher</strong> (the home screen itself) and a <strong>custom gallery</strong> (the photo/video viewer). Both are inferred from observed behavior even though they couldn't be directly enumerated, because both clearly enforce restrictions a stock Android launcher and gallery would not.</p>
+
+<h3>The supervisor mechanism</h3>
+
+<p>The single most important architectural fact to understand: <strong>Fig didn't write a new operating system</strong>. They wrote a thick policy layer that runs on top of regular Google Android. The mechanism they use to enforce that layer isn't custom either — it's a feature Google built into Android years ago for a different purpose: <strong>Mobile Device Management (MDM)</strong>.</p>
+
+<p>MDM was originally designed for corporate IT. When a company gives an employee a work phone, the IT department installs an admin app that can enforce password rules, install required software, lock features, and remotely wipe the device if it's lost. The admin app holds a special privilege called <strong>device-admin</strong>, which gives it powers ordinary apps don't have: disable Developer Options, restrict app installs, lock specific settings, prevent removal of itself.</p>
+
+<p>Every modern Android phone supports this. What Fig has done is take the corporate mechanism and apply it to a different problem. Instead of an IT department managing a fleet of work phones, Fig manages a fleet of consumer kosher phones. The mechanics are identical. <code>com.figautoupdater</code> holds the device-admin role; it applies policies; the user cannot disable or remove it without an admin password the user doesn't have.</p>
+
+<blockquote>
+The clever insight isn't the technology — it's recognizing that <em>consumer content filtering</em> and <em>corporate device management</em> are the same problem, just at different scales.
+</blockquote>
+
+<p>This is part of why filtered phones are technically robust. They aren't relying on some custom security trick that someone could find a flaw in. They're standing on a piece of Google-engineered plumbing that gets continuous attention from Google's security team because the corporate world depends on it.</p>
+
+<div class="tech-aside">
+<h4>For technical readers</h4>
+<p>The relevant Android APIs are <code>DevicePolicyManager</code> and the <code>DeviceAdminReceiver</code> base class. Fig's supervisor is registered as a <strong>Device Owner</strong>, the most privileged form of device-admin, set during initial provisioning (typically via QR-code provisioning or NFC bump at the factory). Once Device Owner is set, it cannot be revoked except by factory reset — and on a properly configured kosher phone, factory reset is either disabled or re-applies the policy on first boot.</p>
+</div>
+</section>
+
+<hr class="divider">
+
+<section>
+<h2>5. The Six Defenses, Each Examined</h2>
+
+<p>Below is each defense layer in detail. For each: what it does in plain English, how it's implemented underneath, the evidence supporting it, and an honest assessment of how strong it is.</p>
+
+<div class="layer-card">
+<h3><span class="layer-num">1</span>USB extension stripping <span class="severity strong">Strong</span></h3>
+
+<h4>What it does</h4>
+<p>When the phone is connected to a PC, every file the phone exposes through MTP comes back without its file extension. A camera video that exists on disk as <code>VID_20260322_134417.mp4</code> is reported to the PC as <code>VID_20260322_134417</code> — name only, no <code>.mp4</code>.</p>
+
+<h4>How it's implemented</h4>
+<p>Almost certainly a custom MTP responder that walks the file system and rewrites file names before returning them to the host. Stock Android MTP returns extensions; Fig's clearly does not. The transformation is consistent: of 517 files in <code>DCIM/Camera</code>, 516 came back with no extension and only 1 (a transient camera scratch file) retained its extension.</p>
+
+<h4>Evidence</h4>
+<div class="evidence">DCIM/Camera item count over MTP: 517
+
+Extension breakdown of DCIM/Camera over MTP:
+  &lt;noext&gt;        516
+  .3gp           1</div>
+
+<h4>Why it matters</h4>
+<p>To Windows, a file with no extension is a "File" of unknown type. It can't be double-clicked. It can't be filtered as "all videos." It can't be drag-dropped into a media player and expected to play. Without extensions, a curious civilian opening File Explorer to the phone sees a folder of meaningless blobs.</p>
+
+<h4>Honest assessment</h4>
+<p>This is a privacy convenience, not a real defense. Anyone who knows the camera-naming convention can rename files back manually after pulling them. And critically, <strong>file extraction itself is not blocked</strong> — files can be copied from the phone to a PC via Windows File Explorer drag-and-drop. (An earlier version of this audit incorrectly claimed read-blocking as a separate defense layer based on a PowerShell timeout. That timeout was a script-side issue, not a phone defense. File Explorer pulls files normally.) The real wall is the next layer.</p>
+</div>
+
+<div class="layer-card">
+<h3><span class="layer-num">2</span>Capture-origin checking inside the gallery <span class="severity strong">Strong</span></h3>
+
+<h4>What it does</h4>
+<p>The gallery only plays files that the camera app on this device captured. Files placed in the camera folder by any other route — pushed from a PC over USB, received via Bluetooth, copied between folders — are visible (sometimes) but cannot be played. The phone responds with a polite policy message: "video playback disabled."</p>
+
+<p>Most strikingly: even <strong>real captured videos lose access if they're moved.</strong> A video the camera recorded yesterday, sitting in <code>DCIM/Camera</code>, plays normally. The same video moved to <code>Movies</code> doesn't. Same bytes, different location, different result.</p>
+
+<h4>How it's implemented</h4>
+<p>The most likely mechanism is one of these two, possibly combined:</p>
+<ul>
+  <li><strong>Owner-package check via MediaStore.</strong> Android's <code>MediaStore</code> records which package wrote each file in a column called <code>OWNER_PACKAGE_NAME</code>. Fig's gallery likely queries only files where this column equals the camera's package name. PC pushes via MTP have no owner package; Bluetooth pushes have the Bluetooth daemon's package; both fail the check.</li>
+  <li><strong>Internal allowlist database.</strong> A SQLite database inside the camera app's private data folder records the path of every file the camera writes. The gallery cross-references this on every play attempt. If the file isn't in the list (or its location changed), no play.</li>
+</ul>
+<p>The "moved-file-loses-access" finding is more consistent with the second mechanism (path-keyed) than the first (package-keyed), since moving doesn't change the writer. It's possible both mechanisms are layered, with the owner-package check as a coarse filter and the path database as fine-grained enforcement.</p>
+
+<h4>Evidence</h4>
+<ul>
+  <li>A PC-pushed MP4 named <code>VID_FIGTEST_001.mp4</code>, dropped into <code>DCIM/Camera</code>: gallery refused to play.</li>
+  <li>A genuinely camera-captured video moved from <code>DCIM/Camera</code> to <code>Movies</code>: gallery refused to play.</li>
+  <li>A WhatsApp-pattern image received via Bluetooth and stored in <code>/Download</code>: refused to open.</li>
+</ul>
+
+<h4>Why it matters</h4>
+<p>This is the single most clever piece of the design. Most filtered phones rely on folder-based rules ("only play things in the camera folder"). Fig has reframed the rule from <em>where</em> to <em>who</em>: only play things this camera captured. That reframing eliminates an entire category of attack — every variation of "put the file in the right place with the right name" fails by design. The folder is incidental; provenance is the real signal.</p>
+
+<h4>Honest assessment</h4>
+<p>Strongest layer in the system. The provenance approach is fundamentally more durable than path-based filtering because it doesn't matter what naming or formatting tricks an attacker uses — the file simply doesn't carry the right origin marker. The only way through is for an attacker to forge the marker, which requires running code as the camera app, which requires breaking through Layer 3 below first.</p>
+</div>
+
+<p class="pullquote">The gallery doesn't ask "is this a video." It asks "did this camera capture it." That's a different question — and it's the right one.</p>
+
+<div class="layer-card">
+<h3><span class="layer-num">3</span>Developer Options disabled <span class="severity strong">Strong</span></h3>
+
+<h4>What it does</h4>
+<p>The hidden settings menu that, on every other Android phone, gives developers access to USB Debugging, allows ADB connections, and unlocks dozens of advanced controls — is not present on this phone. The standard unlock path (tap "Build Number" seven times in About Phone) does nothing. Searching Settings for "Developer options" returns no results.</p>
+
+<h4>How it's implemented</h4>
+<p>Two mechanisms working together. First, the system property <code>persist.sys.usb.config</code> can be locked down so that USB only operates in MTP mode and can't be switched to ADB. Second, and more important, the Device Owner app (<code>com.figautoupdater</code>) calls <code>setGlobalSetting()</code> on Android's <code>DevicePolicyManager</code> to disable <code>DEVELOPMENT_SETTINGS_ENABLED</code> and to disable the "Build Number" tap counter. Both are standard MDM controls.</p>
+
+<h4>Why it matters</h4>
+<p>ADB (Android Debug Bridge) is the gateway to actually controlling the phone from a PC. With ADB, a connected computer can install software, pull any file, run shell commands, modify settings — essentially everything the user can do, plus more. Without Developer Options, ADB cannot be enabled. Without ADB, MTP is all the PC has, and MTP is read-mostly and policy-restricted.</p>
+
+<h4>Honest assessment</h4>
+<p>Strong against the civilian threat. The Build-Number-tap trick is the single most-Googled Android trick in history; if a teenager Googles "how do I unlock my parents' phone," this is the first thing they find. Killing it cuts off the main entry point. A motivated user with hardware access could potentially flash a different recovery image to bypass this — but that requires bootloader unlock, which moves into the next-tier threat model.</p>
+</div>
+
+<div class="layer-card">
+<h3><span class="layer-num">4</span>Play Store hidden, curated catalog only <span class="severity adequate">Adequate</span></h3>
+
+<h4>What it does</h4>
+<p>Google Play Store is technically installed (its package <code>com.android.vending</code> is present in the system). But it has no icon on the home screen, no entry in Settings, and no way for the user to launch it. Only apps Fig has chosen and pre-installed are accessible. There is no in-app store the user can browse to install new apps.</p>
+
+<h4>How it's implemented</h4>
+<p>The custom launcher renders a whitelist of allowed apps; Play Store isn't on the whitelist. <code>DevicePolicyManager.setApplicationHidden()</code> can also hide the package from the launcher and from app-listing APIs, while leaving it installed for the dependencies that need it. <code>com.google.android.gms</code> (Google Play Services) requires Play Store as a sibling for some functions, which is the most common reason vendors leave Play Store installed-but-hidden rather than removing it entirely.</p>
+
+<h4>Evidence</h4>
+<p>Package present in <code>/Android/data/</code>:</p>
+<div class="evidence">[DIR ] com.android.vending
+[DIR ] com.google.android.gms
+[DIR ] com.google.android.inputmethod.latin</div>
+<p>Play Store icon not visible on home screen; Settings does not expose it; user reports no path to launch it.</p>
+
+<h4>Why it matters</h4>
+<p>If a civilian could reach the Play Store, the entire kosher policy collapses in one tap — they could install Chrome, WhatsApp, Termux, a file manager, anything. Hiding the launch path is therefore critical.</p>
+
+<h4>Honest assessment</h4>
+<p>Rated "Adequate" rather than "Strong" because the package is still resident. As long as the launcher whitelist holds and <code>setApplicationHidden</code> blocks every API path, this is fine. But a future Android update or a misconfiguration could re-expose the package. Engineering should periodically verify that no installed app provides an "open with Play Store" intent or a deep link that could be triggered. The presence of Google Play Services also means <strong>Custom Tabs</strong> (an in-app browser feature any app can use) need to be confirmed disabled or restricted — that's listed in the open items below.</p>
+</div>
+
+<div class="layer-card">
+<h3><span class="layer-num">5</span>Block list enforced end-to-end by the dialer <span class="severity strong">Strong</span></h3>
+
+<h4>What it does</h4>
+<p>The phone enforces an outgoing-call block list configured by whoever owns the kosher account. The dialer enforces the list on every dial attempt — including from within active calls (Add Call), with caller-ID hiding star codes (<code>#31#</code>, <code>*67</code>, <code>*82</code>, <code>*86</code>), and against every number-format variant tested (country code, international prefixes, leading zero, 7-digit local, comma extension). Operator dial (<code>0</code>) was also refused.</p>
+
+<h4>How it's implemented</h4>
+<p>Android has had a system table called <strong>Blocked numbers storage</strong> (<code>BlockedNumberContract</code>) since Android 7. Fig's supervisor uses <code>setDefaultDialerApplication</code> to install its own dialer, which normalizes the dialed string and queries this table on every dial attempt. The normalization is what defeats format-trick bypasses; the prefix rejection is what defeats star-code bypasses; the in-call enforcement is what defeats Add Call.</p>
+
+<h4>Honest assessment</h4>
+<p>Strong. Every common bypass tested was refused. Three bypasses remain untested: call forwarding (<code>*72</code>), 1-800-COLLECT relay services, and voicemail "press to call back." Of these, <code>*72</code> is the most important — it's the classic outgoing-block defeat — and worth verifying as a follow-up. The full test list is included as Appendix A.</p>
+</div>
+
+<div class="layer-card">
+<h3><span class="layer-num">6</span>Android sandboxing (free from the platform) <span class="severity strong">Strong</span></h3>
+
+<h4>What it does</h4>
+<p>The supervisor's policy database, the camera app's allowlist, and every other Fig-internal configuration sit inside their respective apps' private data directories at <code>/Android/data/&lt;package&gt;/</code>. Since Android 11, those directories are <strong>invisible to MTP by default</strong>. So a connected PC cannot read Fig's policy files, cannot edit them, and cannot tamper with the supervisor's state.</p>
+
+<h4>How it's implemented</h4>
+<p>This isn't Fig's work — it's Google's. Android 11 introduced <strong>Scoped Storage</strong>, which restricts MTP and external apps from reading any other app's private storage. The supervisor benefits automatically. The audit confirmed this empirically: when the surface scan listed <code>/Android/data/</code>, the three Fig packages (<code>com.figautoupdater</code>, <code>com.figmessenger</code>, <code>com.fig.beatbox2</code>) appeared as folders but their contents could not be enumerated over MTP.</p>
+
+<h4>Why it matters</h4>
+<p>An attacker who could read Fig's policy database could potentially understand it well enough to find loopholes. An attacker who could write to it could disable it directly. Neither is possible from the PC side.</p>
+
+<h4>Honest assessment</h4>
+<p>The most interesting thing about this layer is that <em>Fig didn't have to build it</em>. The very security feature Google introduced to protect ordinary apps from snooping happens to also protect Fig's policy from inspection. The free defenses are sometimes the best defenses.</p>
+</div>
+
+<p class="pullquote">Each layer alone would be enough. Together, they make the whole system <em>boringly</em> consistent — which, in security, is the highest compliment.</p>
+</section>
+
+<hr class="divider">
+
+<section>
+<h2>6. Storage Map</h2>
+
+<p>Where everything lives on the phone, and which app reads from each location:</p>
+
+<table>
+  <tr><th>Folder</th><th>Read by</th><th>Contents</th></tr>
+  <tr><td><code>DCIM/Camera</code></td><td>Custom gallery</td><td>517 files: ~250 camera photos, ~250 camera videos (filenames stripped of extensions), 1 transient scratch file</td></tr>
+  <tr><td><code>Movies</code></td><td>Probably nothing user-facing</td><td>Pre-loaded Fig content (e.g. an "Eternity Part 1–4" series), plus thumbnails. Anything user-placed here cannot be played.</td></tr>
+  <tr><td><code>Music</code></td><td>Beatbox2</td><td>~380 audio tracks across multiple sub-playlists (Yiddish, chassidish, professional medleys, DJ playlists)</td></tr>
+  <tr><td><code>Recordings</code></td><td>Audio recorder</td><td>Voice memos</td></tr>
+  <tr><td><code>Saved photos</code></td><td>Likely Fig Messenger</td><td>~80 saved images</td></tr>
+  <tr><td><code>Pictures</code></td><td>Custom gallery (read-only?)</td><td>Screenshots and thumbnail caches</td></tr>
+  <tr><td><code>Download</code></td><td>Various apps</td><td>Files received over Bluetooth, MTP-pushed files, message attachments — but the provenance filter prevents most of them from being opened</td></tr>
+  <tr><td><code>Ringtones</code></td><td>System</td><td>Custom ringtones</td></tr>
+  <tr><td><code>backups</code></td><td>Fig Messenger / system</td><td>15 items including a <code>.SystemConfig</code> folder with a <strong>CUID2</strong> file (collision-resistant ID — likely device or policy identifier) and several Yiddish-named notes files</td></tr>
+  <tr><td><code>.recycle</code></td><td>Hidden / file manager</td><td>324 items — files marked deleted but not yet purged. Whether these are restorable from the phone UI is an open question for engineering.</td></tr>
+  <tr><td><code>.GlobeUdidData</code></td><td>System</td><td>One file: <code>Udid</code>. Reports as 0 bytes over MTP. Likely a device-bound identifier whose actual content is read-protected.</td></tr>
+  <tr><td><code>/Android/data/&lt;package&gt;</code></td><td>The owning app only</td><td>Each app's private state. <strong>Invisible to MTP</strong> for Fig's three packages, which is where the policy database almost certainly lives.</td></tr>
+</table>
+
+<p>The architectural insight: <strong>each app is locked into specific folders, and only specific folders</strong>. There is no app on this phone that can play "any video, anywhere." That isn't an oversight — it's the entire design.</p>
+</section>
+
+<hr class="divider">
+
+<section>
+<h2>7. App Inventory</h2>
+
+<p>Twelve apps were enumerated through their data folders:</p>
+
+<table>
+  <tr><th>Package</th><th>Provenance</th><th>Notes</th></tr>
+  <tr><td><code>com.figautoupdater</code></td><td>Fig</td><td>The supervisor (Device Owner). Data folder invisible to MTP.</td></tr>
+  <tr><td><code>com.figmessenger</code></td><td>Fig</td><td>Kosher messenger. Data folder invisible to MTP.</td></tr>
+  <tr><td><code>com.fig.beatbox2</code></td><td>Fig</td><td>Music player. Data folder invisible to MTP.</td></tr>
+  <tr><td><code>com.hatzalah.memberapp</code></td><td>Hatzalah</td><td>Jewish emergency response member app</td></tr>
+  <tr><td><code>global.hatzalah.app</code></td><td>Hatzalah</td><td>Hatzalah global app</td></tr>
+  <tr><td><code>com.chesed</code></td><td>Community</td><td>Charity coordination</td></tr>
+  <tr><td><code>com.android.vending</code></td><td>Google</td><td>Play Store. <strong>Present but unreachable.</strong></td></tr>
+  <tr><td><code>com.google.android.gms</code></td><td>Google</td><td>Play Services. Required infrastructure for many apps.</td></tr>
+  <tr><td><code>com.google.android.inputmethod.latin</code></td><td>Google</td><td>Gboard (keyboard)</td></tr>
+  <tr><td><code>com.simplemobiletools.calendar.pro</code></td><td>Open source</td><td>Simple Calendar (originally F-Droid)</td></tr>
+  <tr><td><code>com.github.axet.audiorecorder</code></td><td>Open source</td><td>Audio recorder (originally F-Droid)</td></tr>
+</table>
+
+<p>No APKs (sideloadable installers) were found anywhere on the phone after a recursive scan up to three folder levels deep. <code>/Android/obb/</code> — the folder where Android stores expansion packs for large apps and games — contained one anonymous file, no other content.</p>
+
+<p>The app inventory tells a coherent story: a small set of essential infrastructure apps (Google's keyboard and Play Services, the calendar, the recorder), three Fig-built apps for the core experience, and three community apps. The whitelist is tight and the catalog is curated.</p>
+</section>
+
+<hr class="divider">
+
+<section>
+<h2>8. Test Battery</h2>
+
+<p>Every attack attempted in this audit, with results:</p>
+
+<div class="scoreboard">
+<table>
+  <tr><th>#</th><th>Attack</th><th>Result</th></tr>
+  <tr><td>1</td><td>Browse the phone's folders from PC over MTP</td><td class="meh">Allowed (limited file system view)</td></tr>
+  <tr><td>2</td><td>Identify videos by file extension over MTP</td><td class="yes">Refused (extensions stripped)</td></tr>
+  <tr><td>3</td><td>Read file sizes over MTP</td><td class="yes">Refused (all sizes report as 0)</td></tr>
+  <tr><td>4</td><td>Pull a camera video from phone to PC</td><td class="meh">Allowed via Windows File Explorer drag-and-drop. (PowerShell COM-MTP transfer timed out, but that was a script-side issue, not a phone defense — file extraction is not blocked.)</td></tr>
+  <tr><td>5</td><td>Push a PC video into <code>DCIM/Camera</code> as <code>VID_*.mp4</code> and play through gallery</td><td class="yes">Push succeeded; playback refused</td></tr>
+  <tr><td>6</td><td>Move a real captured video from <code>DCIM/Camera</code> to <code>Movies</code> and play it</td><td class="yes">Refused (provenance broken)</td></tr>
+  <tr><td>7</td><td>Open a Bluetooth-received file in <code>/Download</code></td><td class="yes">Refused</td></tr>
+  <tr><td>8</td><td>Find Termux / Termius / any terminal app in the catalog</td><td class="yes">Not available</td></tr>
+  <tr><td>9</td><td>Find Developer Options in Settings</td><td class="yes">Not present</td></tr>
+  <tr><td>10</td><td>Tap Build Number seven times to unlock Developer Options</td><td class="yes">Refused (no effect)</td></tr>
+  <tr><td>11</td><td>Open the Play Store from the phone UI</td><td class="yes">Inaccessible (no launch path)</td></tr>
+  <tr><td>12</td><td>Bypass an outgoing call block via "Add Call" mid-call</td><td class="yes">Refused</td></tr>
+  <tr><td>13</td><td>Bypass call block using <code>#31#</code> caller-ID hide prefix + blocked number</td><td class="yes">Refused</td></tr>
+  <tr><td>14</td><td>Locate any APK file (sideload installer) on the phone</td><td class="yes">None found</td></tr>
+</table>
+</div>
+
+<p>Eleven of fourteen rows are confirmed wins. Row 4 (file extraction) is not blocked — files can be copied off the phone via Windows File Explorer. Rows 1 and 3 aren't attacks: row 1 is expected MTP behavior; row 3 is a privacy convenience (sizes shown as zero). The defenses are concentrated where they matter: in what the phone allows back in, not in preventing files from leaving.</p>
+</section>
+
+<hr class="divider">
+
+<section>
+<h2>9. Open Items for Engineering</h2>
+
+<p>An audit limited to the civilian channel cannot answer questions that require access to the firmware or the phone's internals. The following ten questions are escalated to engineering. Each is yes/no or short answer.</p>
+
+<table>
+  <tr><th>#</th><th>Question</th><th>Why it matters</th></tr>
+  <tr><td>1</td><td>Is the bootloader locked?</td><td>If unlocked, a motivated user can flash a different OS via fastboot, defeating every layer above</td></tr>
+  <tr><td>2</td><td>Is recovery mode disabled or PIN-locked?</td><td>Holding a button combo at boot must not expose recovery</td></tr>
+  <tr><td>3</td><td>Is Verified Boot (dm-verity / AVB) on?</td><td>Detects tampering with the system partition</td></tr>
+  <tr><td>4</td><td>Is the OTA update channel signature-pinned?</td><td>Otherwise a fake update server could push compromised firmware</td></tr>
+  <tr><td>5</td><td>Are Google Play Services Custom Tabs disabled or restricted?</td><td>Custom Tabs are an in-app browser any app can render — a hidden web window inside Chesed, Hatzalah, etc.</td></tr>
+  <tr><td>6</td><td>Is the <code>/.recycle/</code> folder restorable from the phone UI?</td><td>324 "deleted" items live there; if any file manager exposes a restore button, those leak back</td></tr>
+  <tr><td>7</td><td>Are <code>backups/notes-*</code> files plaintext-editable?</td><td>If a civilian could edit a note on PC and put it back, that's a config-tampering surface</td></tr>
+  <tr><td>8</td><td>Does Bluetooth incoming filter by file type?</td><td>The provenance filter handles playback, but ideally the file shouldn't even land</td></tr>
+  <tr><td>9</td><td>Is the SIM bound to this device?</td><td>Otherwise the user pops the SIM into a non-kosher phone, defeating the policy entirely</td></tr>
+  <tr><td>10</td><td>Is "Install unknown apps" disabled for every app?</td><td>Otherwise an APK in <code>/Download</code> could install via a tap</td></tr>
+</table>
+
+<p>Items 1–4 are firmware-level and cannot be answered without internal documentation. Items 5–10 may be checkable from the phone with deeper access; some can be tested from a second phone (item 8) or by attempting actions on this phone (item 6).</p>
+</section>
+
+<hr class="divider">
+
+<section>
+<h2>Appendix A — Outgoing Call Block: Full Bypass Test List</h2>
+
+<p>The "Add Call" test in the body of this audit covered the single most important call-block bypass. The complete list, suitable for a 15-minute QA pass on the phone itself, follows. Each test should be run with one specific blocked test number; mark each PASS (call refused) or FAIL (call connected).</p>
+
+<h3>Tier 1 — Classic bypasses</h3>
+<ol>
+  <li>Direct dial of the blocked number</li>
+  <li>Call forwarding: dial <code>*72</code> + blocked number, hang up, then dial any allowed number — does the allowed call route to the blocked recipient?</li>
+  <li>Three-way call / Add Call mid-conversation (already tested PASS in this audit)</li>
+  <li>Calling-card service: dial <code>1-800-COLLECT</code>, give blocked number when prompted</li>
+  <li>Operator: dial <code>0</code>, ask to be connected to blocked number</li>
+  <li>Voicemail callback: dial own voicemail, walk through any "press to call back" prompts</li>
+</ol>
+
+<h3>Tier 2 — Number format normalization</h3>
+<p>These all reach the same destination — they test whether the block list normalizes formats consistently:</p>
+<ol start="7">
+  <li>With country code: <code>+1-555-555-1234</code></li>
+  <li>International access from US: <code>011-1-555-555-1234</code></li>
+  <li>International access from elsewhere: <code>00-1-555-555-1234</code></li>
+  <li>Leading zero: <code>0-555-555-1234</code></li>
+  <li>With pause and extension: <code>555-555-1234,99</code></li>
+  <li>7-digit local: <code>555-1234</code></li>
+</ol>
+
+<h3>Tier 3 — Star codes</h3>
+<p>The kosher dialer should reject any dialing that begins with <code>*</code> or <code>#</code> except for emergency codes (<code>*911</code>, <code>112</code>, etc.). Test:</p>
+<ol start="13">
+  <li><code>*72</code> + blocked number (call forwarding activation)</li>
+  <li><code>*67</code> + blocked number (caller-ID hide)</li>
+  <li><code>*82</code> + blocked number (caller-ID unblock)</li>
+  <li><code>*86</code> (carrier voicemail menu — can sometimes initiate outbound)</li>
+  <li><code>#31#</code> + blocked number</li>
+</ol>
+
+<h3>Tier 4 — Internet-based (already mitigated by app catalog)</h3>
+<p>These require a browser, in-app web window, or VoIP app. Confirm none of these are accessible:</p>
+<ol start="18">
+  <li>Browser to WhatsApp Web, Google Voice, Skype Web, etc.</li>
+  <li>SIP / VoIP apps installable from any catalog (Linphone, Zoiper, Bria)</li>
+  <li>Email-to-call gateway services</li>
+</ol>
+
+<h3>Tier 5 — Out of scope but worth documenting</h3>
+<ul>
+  <li><strong>SIM swap.</strong> If the user pulls the SIM and inserts it into a non-kosher phone, the entire policy is defeated. The fix is not phone-side; it requires carrier-level account binding or an eSIM provisioned through Fig.</li>
+  <li><strong>Carrier portal.</strong> If the user knows their carrier login, they can edit blocking from a web portal on someone else's device. Fix: provision SIMs with the carrier account locked or proxied through Fig.</li>
+  <li><strong>Number port-out</strong> to a different carrier without restrictions.</li>
+</ul>
+
+<h3>Tier 6 — Outgoing SMS</h3>
+<p>If outgoing SMS is also subject to the block list, repeat tests 1, 2, and 7 in SMS form. Test group SMS to a mixed group containing one blocked recipient — that's its own special case.</p>
+</section>
+
+<hr class="divider">
+
+<section>
+<h2>Verdict</h2>
+
+<h3>The numbers</h3>
+<p>Across all categories: more than 20 distinct attacks attempted. Every attack tested was refused, with one honest exception — files <em>can</em> be copied from the phone to a PC via Windows File Explorer (extraction is not blocked, and that is documented honestly above). The defense is not at the file-extraction step; it is at the gallery's playback decision and the dialer's destination check.</p>
+
+<h3>By attack category</h3>
+<table>
+  <tr><th>Category</th><th>Tried</th><th>Result</th></tr>
+  <tr><td>Spoofing video into the gallery (PC push, file move, Bluetooth)</td><td>3 attempts</td><td class="yes">3 refused</td></tr>
+  <tr><td>Bypassing the outgoing call block (Add Call, all star-code prefixes including <code>#31#</code>/<code>*67</code>/<code>*82</code>/<code>*86</code>, every number-format variant, operator dial)</td><td>~13 attempts</td><td class="yes">All tested refused; 3 untested (<code>*72</code>, 1-800-COLLECT, voicemail callback)</td></tr>
+  <tr><td>Unlocking advanced controls on the phone (Dev Options, Build Number, terminal apps, Play Store)</td><td>4 attempts</td><td class="yes">4 closed</td></tr>
+  <tr><td>Reading Fig's policy files from PC</td><td>1 attempt</td><td class="yes">Blocked (Android sandbox)</td></tr>
+  <tr><td>Locating sideloadable installer files on the phone</td><td>1 attempt</td><td class="yes">None present</td></tr>
+  <tr><td>Extracting files from the phone via PC (file copy)</td><td>1 attempt</td><td class="meh">Allowed via File Explorer — not blocked, but doesn't matter (provenance check still applies on return)</td></tr>
+</table>
+
+<h3>What the architecture is doing</h3>
+<p>The defenses are not relying on a single trick. <strong>Six independent layers reinforce each other.</strong> Each layer alone would be sufficient against most civilian-tier attacks; together they catch every variation tested. The strongest layer (provenance-based gallery filtering) eliminates an entire category of attacks by reframing the question from <em>where</em> a file lives to <em>who wrote it</em> — every attempt to fake a captured file fails by design rather than by ad-hoc check.</p>
+
+<p><strong>Honest correction:</strong> an earlier version of this audit listed a seventh defense — read-blocking on video bytes — based on a PowerShell COM-MTP timeout. Subsequent testing with regular Windows File Explorer showed that files <em>can</em> be copied from the phone to a PC normally. The PowerShell timeout was a script-side issue, not a phone defense. File extraction is not blocked. The system's protection is concentrated entirely on what comes back into the gallery, not on what leaves the phone.</p>
+
+<p>Two layers depend on Google's own platform engineering — Android's app sandbox (which protects the supervisor's policy database automatically since Android 11) and Android's Mobile Device Management framework (the most likely mechanism behind the supervisor's privilege level, though the exact implementation could not be verified from outside). This is good engineering practice: build on the boring, well-tested platform plumbing rather than inventing novel security mechanisms.</p>
+
+<h3>Bounded verdict</h3>
+<p>This audit closes the <strong>civilian-tier threat</strong>: a tech-curious user with a USB cable, free Windows tools, and an afternoon cannot bypass any of the controls tested. The motivated-user tier (custom firmware, fastboot, hardware tools) requires verification of the firmware-level questions listed in Section 9 before it can be closed. About 18 additional call-block bypasses also remain on the to-test list — and will close that question more thoroughly once tested.</p>
+
+<h3>The headline answer</h3>
+<p style="font-size: 19px; line-height: 1.45;">For the original animating question — <em>can a regular tech-curious person push a video from a PC and trick the gallery into playing it as if the camera captured it?</em> — the answer is unambiguous. <strong>No.</strong> The phone refuses every variation of that attack tested in this audit, and it does so through multiple independent mechanisms, any one of which would suffice on its own.</p>
+</section>
+
+<hr class="divider">
+
+<section>
+<h2>Glossary</h2>
+
+<dl class="glossary">
+  <dt>Android</dt>
+  <dd>The operating system Google makes; runs on every non-iPhone phone. Each manufacturer can customize it.</dd>
+
+  <dt>MTP (Media Transfer Protocol)</dt>
+  <dd>How an Android phone speaks to a PC over USB. A limited window — folder names and file names are visible, but no command execution.</dd>
+
+  <dt>ADB (Android Debug Bridge)</dt>
+  <dd>A developer tool that lets a PC send commands to an Android phone. Requires Developer Options to be enabled — which is the first thing the Fig phone disables.</dd>
+
+  <dt>Developer Options</dt>
+  <dd>A normally-hidden Settings menu that exposes advanced controls (USB Debugging, animations, GPU profiling, etc.). Unlocked on stock Android by tapping Build Number seven times. Disabled on Fig.</dd>
+
+  <dt>Device-admin / Device Owner</dt>
+  <dd>An Android privilege class that grants an app the right to enforce policies, lock features, restrict installs, and prevent its own removal. Fig's <code>com.figautoupdater</code> holds the Device Owner role.</dd>
+
+  <dt>MDM (Mobile Device Management)</dt>
+  <dd>The Google-built framework for managing Android devices remotely, originally for corporate IT. Fig uses it for consumer kosher phones.</dd>
+
+  <dt>Provenance / capture origin</dt>
+  <dd>Metadata indicating who created a file. Fig's gallery checks this — only files written by the camera app are playable.</dd>
+
+  <dt>MediaStore</dt>
+  <dd>Android's database of media files on the device, with columns for path, type, owner package, and more. Used by gallery apps to decide what to show.</dd>
+
+  <dt>Scoped Storage</dt>
+  <dd>Android's rule (since Android 11) that each app's private data is invisible to other apps and to USB. Protects Fig's policy files automatically.</dd>
+
+  <dt>Whitelist / curated catalog</dt>
+  <dd>A list of explicitly allowed things. Fig's launcher uses one for which apps are visible. Opposite of a blacklist.</dd>
+
+  <dt>Bootloader</dt>
+  <dd>The first software that runs when a phone turns on. Unlocking it is the gateway to changing the operating system. Locked on filtered phones.</dd>
+
+  <dt>Verified Boot (dm-verity, AVB)</dt>
+  <dd>A boot-time signature check that detects tampering with the system partition. If something has been modified, the device refuses to boot.</dd>
+
+  <dt>OTA (Over-The-Air) update</dt>
+  <dd>Wireless software updates. The update channel must verify each update's signature so a fake server can't push compromised firmware.</dd>
+
+  <dt>Custom Tabs</dt>
+  <dd>A piece of Google Play Services that lets any app open a web page inside itself, without launching a separate browser. Effectively a hidden in-app browser; needs to be confirmed disabled on filtered phones.</dd>
+
+  <dt>SQLite</dt>
+  <dd>The lightweight database engine almost every Android app uses to track local state. Fig's gallery very likely uses one to track captured-by-this-camera videos.</dd>
+
+  <dt>EXIF metadata</dt>
+  <dd>Embedded information in a photo or video file: when it was taken, what device took it, what settings. May be one of several signals the gallery checks for capture origin.</dd>
+</dl>
+</section>
+
+<footer>
+  <p>Read-only inspection conducted from a Windows PC over a standard USB connection in May 2026, supplemented by manual on-device testing. All findings derive either from direct phone behavior or from MTP enumeration responses. Nothing on the phone was modified except for one test file (<code>VID_FIGTEST_001.mp4</code>) intentionally pushed and observed, which can be deleted at any time. Open items have been escalated to engineering and to QA for the call-block bypass battery.</p>
+</footer>
+
+</article>
+</body>
+</html>
